@@ -1,0 +1,18 @@
+<Project>
+
+  <PropertyGroup>
+    <TarragonFlyAnalyzersDll>$(MSBuildThisFileDirectory)..\com.tarragonfly.analyzers\Packages\com.tarragonfly.analyzers\Analyzers\TarragonFly.Analyzers.dll</TarragonFlyAnalyzersDll>
+    <TarragonFlyAnalyzersSettings>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)Settings.TarragonFly.Analyzers.additionalfile</TarragonFlyAnalyzersSettings>
+    <NoWarn>$(NoWarn);TF5104;TF7100;TF7101</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(TarragonFlyAnalyzersDll)')">
+    <Analyzer Include="$(TarragonFlyAnalyzersDll)" />
+    <AdditionalFiles Include="$(TarragonFlyAnalyzersSettings)" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="WriteTarragonFlyAnalyzersSettings" BeforeTargets="CoreCompile" Condition="Exists('$(TarragonFlyAnalyzersDll)')">
+    <WriteLinesToFile File="$(TarragonFlyAnalyzersSettings)" Lines="analyze_paths = $(MSBuildProjectDirectory)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+</Project>
