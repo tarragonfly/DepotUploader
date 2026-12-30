@@ -1063,6 +1063,11 @@ internal sealed class MainForm : Form
 
     private void AddGame()
     {
+        if (_contentBuilder?.TypedFolderPath != _contentBuilderPathBox.Text.Trim())
+        {
+            ReloadGames();
+        }
+
         if (_contentBuilder is null)
         {
             MessageBox.Show(this, "Choose the ContentBuilder folder first.", Text, MessageBoxButtons.OK,
