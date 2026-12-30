@@ -25,7 +25,7 @@ internal sealed class MainForm : Form
     private readonly TextBox _steamLoginBox = new TextBox { Dock = DockStyle.Fill };
     private readonly TextBox _gameFilterBox = new TextBox { Dock = DockStyle.Fill };
     private readonly IconDropDownList _gameSortOrderBox = new IconDropDownList("sort") { Dock = DockStyle.Fill };
-    private readonly ListBox _gameList = new ListBox
+    private readonly GameListBox _gameList = new GameListBox
     {
         Dock = DockStyle.Fill,
         IntegralHeight = false,
@@ -434,7 +434,7 @@ internal sealed class MainForm : Form
 
     private void TickOrUntickGameWhoseCheckBoxIsClicked(MouseEventArgs mouse)
     {
-        int rowIndex = _gameList.IndexFromPoint(mouse.Location);
+        int rowIndex = _gameList.RowUnderPointerAtButtonDown;
         if (mouse.Button != MouseButtons.Left || rowIndex < 0 || rowIndex >= _gameList.Items.Count)
         {
             return;
@@ -1022,7 +1022,7 @@ internal sealed class MainForm : Form
             if (listIndex >= 0)
             {
                 _ignoreGameSelectionChange = true;
-                _gameList.Items[listIndex] = game;
+                _gameList.ShowNewItemText(listIndex);
                 _ignoreGameSelectionChange = false;
             }
         }
