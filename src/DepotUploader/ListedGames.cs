@@ -17,7 +17,7 @@ internal static class ListedGames
         };
     }
 
-    private static bool MatchesFilter(string listText, string filterText)
+    public static bool MatchesFilter(string listText, string filterText)
     {
         return listText.IndexOf(filterText.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0;
     }

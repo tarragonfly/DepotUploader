@@ -1373,8 +1373,10 @@ internal sealed class MainForm : Form
                 : BatchResultLine.Text(
                     uploads.Zip(outcomes, (upload, outcome) => (upload.GameName, outcome)).ToArray(), DateTime.Now));
             bool shownGameIsSelectedInList = ReferenceEquals(_gameList.SelectedItem, _shownGame);
+            bool filterHidesShownGame = _shownGame is not null
+                && !ListedGames.MatchesFilter(GameListText(_shownGame), _gameFilterBox.Text);
             if (triedToStartSteamCmd && _settings.GameSortOrder == GameSortOrder.LastBuildFirst
-                && shownGameIsSelectedInList)
+                && shownGameIsSelectedInList && !filterHidesShownGame)
             {
                 ListGames(_shownGame);
             }
