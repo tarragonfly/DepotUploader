@@ -8,9 +8,11 @@ internal static class FolderPicker
     private const uint FileSystemOnlyOption = 0x40;
     private const uint FileSystemPathName = 0x80058000;
 
-    public static string? Show(IWin32Window owner, string title, string startFolder)
+    public static string? PickFolder(IWin32Window owner, string title, string startFolder)
     {
+#pragma warning disable TF2009 // Casting a [ComImport] class calls QueryInterface at runtime.
         IFileOpenDialog dialog = (IFileOpenDialog)new FileOpenDialog();
+#pragma warning restore TF2009
         try
         {
             dialog.GetOptions(out uint options);

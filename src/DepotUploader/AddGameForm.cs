@@ -2,6 +2,8 @@ namespace DepotUploader;
 
 internal sealed class AddGameForm : Form
 {
+    private static readonly char[] DepotIdSeparators = { ',' };
+
     private readonly TextBox _gameNameBox = new TextBox { Dock = DockStyle.Fill };
     private readonly TextBox _appIdBox = new TextBox { Dock = DockStyle.Fill };
     private readonly TextBox _depotIdsBox = new TextBox { Dock = DockStyle.Fill };
@@ -62,7 +64,7 @@ internal sealed class AddGameForm : Form
         get
         {
             List<string> depotIds = new List<string>();
-            foreach (string part in _depotIdsBox.Text.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (string part in _depotIdsBox.Text.Split(DepotIdSeparators, StringSplitOptions.RemoveEmptyEntries))
             {
                 depotIds.Add(part.Trim());
             }
@@ -85,7 +87,7 @@ internal sealed class AddGameForm : Form
     private void CloseWhenValid()
     {
         List<string> depotIds = DepotIds;
-        if (!IsNumber(AppId) || depotIds.Count == 0 || !depotIds.All(IsNumber))
+        if (!IsNumber(AppId) || depotIds.Count == 0 || !depotIds.TrueForAll(IsNumber))
         {
             MessageBox.Show(this, "Enter a numeric App ID and at least one numeric depot ID.", Text,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);

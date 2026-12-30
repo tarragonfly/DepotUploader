@@ -9,9 +9,9 @@ internal sealed class ContinuationsQueuedUntilRun : SynchronizationContext
 
     public int Count => _queued.Count;
 
-    public override void Post(SendOrPostCallback continuation, object? state)
+    public override void Post(SendOrPostCallback d, object? state)
     {
-        _queued.Enqueue((continuation, state));
+        _queued.Enqueue((d, state));
     }
 
     public void RunQueued()

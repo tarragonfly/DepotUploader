@@ -26,6 +26,42 @@ internal sealed class ContentBuilderFolder
 
     public string SteamCmdPath => Path.Combine(_absoluteFolderPath, "builder", "steamcmd.exe");
 
+    public static ContentBuilderFolder? OpenWhenItHasSteamCmd(string typedFolderPath, out string whyNotOpened)
+    {
+        if (typedFolderPath.Length == 0)
+        {
+            whyNotOpened = "Choose the ContentBuilder folder of the Steamworks SDK to list its games.";
+
+            return null;
+        }
+
+        if (typedFolderPath.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+        {
+            whyNotOpened = $"{typedFolderPath} is not a folder path.";
+
+            return null;
+        }
+
+        ContentBuilderFolder contentBuilder;
+        try
+        {
+            contentBuilder = new ContentBuilderFolder(typedFolderPath);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+            or PathTooLongException)
+        {
+            whyNotOpened = $"{typedFolderPath} is not a folder path. {exception.Message}";
+
+            return null;
+        }
+
+        whyNotOpened = File.Exists(contentBuilder.SteamCmdPath)
+            ? string.Empty
+            : $"steamcmd.exe was not found at {contentBuilder.SteamCmdPath}.";
+
+        return whyNotOpened.Length == 0 ? contentBuilder : null;
+    }
+
     public List<AppBuildScript> LoadAppBuildScripts(out List<string> scriptLoadErrors)
     {
         List<AppBuildScript> scripts = new List<AppBuildScript>();

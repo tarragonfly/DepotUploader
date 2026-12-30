@@ -31,12 +31,12 @@ internal sealed class IconButton : Button
         return new Size(TextRenderer.MeasureText(Text, Font).Width + 2 * SpaceBesideText, WindowTheme.ControlHeight);
     }
 
-    protected override void OnPaint(PaintEventArgs paint)
+    protected override void OnPaint(PaintEventArgs pevent)
     {
         if (!WindowTheme.DrawsControls)
         {
-            base.OnPaint(paint);
-            DrawIcon(paint.Graphics, Enabled ? ForeColor : SystemColors.GrayText);
+            base.OnPaint(pevent);
+            DrawIcon(pevent.Graphics, Enabled ? ForeColor : SystemColors.GrayText);
 
             return;
         }
@@ -60,11 +60,11 @@ internal sealed class IconButton : Button
             fill = ThemeColors.FillUnderMouse(fill, textColor);
         }
 
-        paint.Graphics.Clear(BackColor);
-        RoundedBox.Draw(paint.Graphics, ClientRectangle, WindowTheme.CornerRadius, fill, outline);
-        TextRenderer.DrawText(paint.Graphics, Text, Font, ClientRectangle, textColor,
+        pevent.Graphics.Clear(BackColor);
+        RoundedBox.Draw(pevent.Graphics, ClientRectangle, WindowTheme.CornerRadius, fill, outline);
+        TextRenderer.DrawText(pevent.Graphics, Text, Font, ClientRectangle, textColor,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        DrawIcon(paint.Graphics, textColor);
+        DrawIcon(pevent.Graphics, textColor);
     }
 
     private void DrawIcon(Graphics graphics, Color color)

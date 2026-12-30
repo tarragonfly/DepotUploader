@@ -127,7 +127,7 @@ internal sealed class AppBuildScript
     public DepotBuildScript AddDepotAndSave(string depotId)
     {
         KeyValuesNode? depotsBlockInScript = _scriptFile.Root.FindChild("depots");
-        if (_depots.Any(depot => depot.DepotId == depotId) || depotsBlockInScript?.FindChild(depotId) is not null)
+        if (_depots.Exists(depot => depot.DepotId == depotId) || depotsBlockInScript?.FindChild(depotId) is not null)
         {
             throw new InvalidOperationException($"Depot {depotId} is already in {Path.GetFileName(FilePath)}.");
         }

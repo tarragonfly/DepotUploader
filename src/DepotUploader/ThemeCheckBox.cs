@@ -51,16 +51,16 @@ internal sealed class ThemeCheckBox : CheckBox
         graphics.SmoothingMode = smoothingModeBefore;
     }
 
-    protected override void OnPaint(PaintEventArgs paint)
+    protected override void OnPaint(PaintEventArgs pevent)
     {
         if (!WindowTheme.DrawsControls)
         {
-            base.OnPaint(paint);
+            base.OnPaint(pevent);
 
             return;
         }
 
-        Graphics graphics = paint.Graphics;
+        Graphics graphics = pevent.Graphics;
         graphics.Clear(BackColor);
         Size boxSize = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.UncheckedNormal);
         Rectangle boxBounds = new Rectangle(0, (ClientSize.Height - boxSize.Height) / 2, boxSize.Width,

@@ -165,8 +165,7 @@ public class SteamCmdTests
             }
         }, cancellation.Token);
         Assert.That(childStarted.Wait(TimeSpan.FromSeconds(10)), Is.True);
-        Thread.Sleep(TimeSpan.FromSeconds(1));
-        Assert.That(run.IsCompleted, Is.False);
+        Assert.That(run.Wait(TimeSpan.FromSeconds(1)), Is.False);
         Stopwatch timeSinceStop = Stopwatch.StartNew();
         cancellation.Cancel();
 

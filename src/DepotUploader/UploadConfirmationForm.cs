@@ -72,9 +72,9 @@ internal sealed class UploadConfirmationForm : Form
         ResumeLayout();
     }
 
-    protected override void OnLoad(EventArgs load)
+    protected override void OnLoad(EventArgs e)
     {
-        base.OnLoad(load);
+        base.OnLoad(e);
         Size detailsText = TextRenderer.MeasureText(_detailsBox.Text, _detailsBox.Font);
         int spaceBesideDetailsText = LogicalToDeviceUnits(8);
         Size windowAroundDetailsText = Size - _detailsBox.ClientSize;

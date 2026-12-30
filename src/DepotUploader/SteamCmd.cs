@@ -36,8 +36,9 @@ internal static class SteamCmd
         process.ErrorDataReceived += (_, line) => ForwardLine(line.Data, onOutputLine);
         process.Start();
         using CancellationTokenSource stopForwardingConsoleLog = new CancellationTokenSource();
-        Task consoleLogForwarded = Task.Run(() =>
-            ForwardConsoleLogUntilStoppedAsync(consoleLog, onOutputLine, stopForwardingConsoleLog.Token));
+        Task consoleLogForwarded = Task.Run(
+            () => ForwardConsoleLogUntilStoppedAsync(consoleLog, onOutputLine, stopForwardingConsoleLog.Token),
+            CancellationToken.None);
         IntPtr jobOfSteamCmdAndItsChildren = CreateJobObject(IntPtr.Zero, null);
         try
         {
@@ -47,7 +48,7 @@ internal static class SteamCmd
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            Task exitAndEndOfOutput = Task.Run(() => process.WaitForExit());
+            Task exitAndEndOfOutput = Task.Run(() => process.WaitForExit(), CancellationToken.None);
             TaskCompletionSource<bool> endedEveryProcessOfJob = new TaskCompletionSource<bool>();
             bool steamCmdAndItsOutputEndedBeforeTheStop = false;
             using (cancellation.Register(() =>
@@ -76,8 +77,9 @@ internal static class SteamCmd
                 return process.ExitCode;
             }
 
+            Task timeAllowedToStopIsOver = Task.Delay(TimeAllowedToStop, CancellationToken.None);
             bool sawExitAndEndOfOutput =
-                await Task.WhenAny(exitAndEndOfOutput, Task.Delay(TimeAllowedToStop)) == exitAndEndOfOutput;
+                await Task.WhenAny(exitAndEndOfOutput, timeAllowedToStopIsOver) == exitAndEndOfOutput;
             if (!await endedEveryProcessOfJob.Task || !sawExitAndEndOfOutput)
             {
                 throw new SteamCmdNotStoppedException();
@@ -111,47 +113,33 @@ internal static class SteamCmd
 
     internal static string QuotedArguments(params string[] arguments)
     {
-        StringBuilder commandLine = new StringBuilder();
-        foreach (string argument in arguments)
-        {
-            if (commandLine.Length > 0)
-            {
-                commandLine.Append(' ');
-            }
+        return string.Join(" ", arguments.Select(QuotedWhenNeeded));
+    }
 
-            if (argument.Length > 0 && !argument.Any(character => char.IsWhiteSpace(character) || character == '"'))
+    private static string QuotedWhenNeeded(string argument)
+    {
+        if (argument.Length > 0 && !argument.Any(character => char.IsWhiteSpace(character) || character == '"'))
+        {
+            return argument;
+        }
+
+        StringBuilder quoted = new StringBuilder();
+        quoted.Append('"');
+        int backslashesBeforeCharacter = 0;
+        foreach (char character in argument)
+        {
+            if (character == '\\')
             {
-                commandLine.Append(argument);
+                backslashesBeforeCharacter++;
                 continue;
             }
 
-            commandLine.Append('"');
-            int backslashesBeforeCharacter = 0;
-            foreach (char character in argument)
-            {
-                if (character == '\\')
-                {
-                    backslashesBeforeCharacter++;
-                    continue;
-                }
-
-                if (character == '"')
-                {
-                    commandLine.Append('\\', backslashesBeforeCharacter * 2 + 1);
-                }
-                else
-                {
-                    commandLine.Append('\\', backslashesBeforeCharacter);
-                }
-
-                commandLine.Append(character);
-                backslashesBeforeCharacter = 0;
-            }
-
-            commandLine.Append('\\', backslashesBeforeCharacter * 2).Append('"');
+            quoted.Append('\\', character == '"' ? backslashesBeforeCharacter * 2 + 1 : backslashesBeforeCharacter);
+            quoted.Append(character);
+            backslashesBeforeCharacter = 0;
         }
 
-        return commandLine.ToString();
+        return quoted.Append('\\', backslashesBeforeCharacter * 2).Append('"').ToString();
     }
 
     private static void KillIfRunning(Process process)

@@ -2,6 +2,35 @@ namespace DepotUploader.Tests;
 
 public class ContentBuilderFolderTests
 {
+    [TestCase("", "Choose the ContentBuilder folder")]
+    [TestCase("C:\\sdk|tools", "is not a folder path")]
+    [TestCase("sdk:tools", "is not a folder path")]
+    public void OpenWhenItHasSteamCmd_ExplainsWhyATextIsNotAContentBuilderFolder(string typedFolderPath, string reason)
+    {
+        ContentBuilderFolder? contentBuilder =
+            ContentBuilderFolder.OpenWhenItHasSteamCmd(typedFolderPath, out string whyNotOpened);
+
+        Assert.That(contentBuilder, Is.Null);
+        Assert.That(whyNotOpened, Does.Contain(reason));
+    }
+
+    [Test]
+    public void OpenWhenItHasSteamCmd_OpensTheFolderOnlyWhenSteamCmdIsInIt()
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+
+        Assert.That(ContentBuilderFolder.OpenWhenItHasSteamCmd(folder.ContentBuilderPath, out string whyNotOpened),
+            Is.Null);
+        Assert.That(whyNotOpened, Does.StartWith("steamcmd.exe was not found at "));
+
+        Directory.CreateDirectory(Path.Combine(folder.ContentBuilderPath, "builder"));
+        File.WriteAllText(Path.Combine(folder.ContentBuilderPath, "builder", "steamcmd.exe"), string.Empty);
+
+        Assert.That(ContentBuilderFolder.OpenWhenItHasSteamCmd(folder.ContentBuilderPath, out whyNotOpened),
+            Is.Not.Null);
+        Assert.That(whyNotOpened, Is.Empty);
+    }
+
     [Test]
     public void LoadAppBuildScripts_ListsOnlyScriptsNamedAfterAnAppId()
     {

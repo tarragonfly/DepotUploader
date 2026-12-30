@@ -21,7 +21,7 @@ internal sealed class IconDropDownList : ComboBox
         }
     }
 
-    protected override void OnPaint(PaintEventArgs paint)
+    protected override void OnPaint(PaintEventArgs e)
     {
         ThemeColors colors = WindowTheme.Colors;
         Color background = Parent?.BackColor ?? colors.WindowFill;
@@ -32,7 +32,7 @@ internal sealed class IconDropDownList : ComboBox
             fill = ThemeColors.FillUnderMouse(fill, colors.DropDownText);
         }
 
-        Graphics graphics = paint.Graphics;
+        Graphics graphics = e.Graphics;
         graphics.Clear(background);
         RoundedBox.Draw(graphics, ClientRectangle, WindowTheme.CornerRadius, fill, outline);
         int space = WindowTheme.SpaceInsideOutline;
@@ -72,16 +72,16 @@ internal sealed class IconDropDownList : ComboBox
         graphics.SmoothingMode = smoothingModeBefore;
     }
 
-    protected override void OnDrawItem(DrawItemEventArgs item)
+    protected override void OnDrawItem(DrawItemEventArgs e)
     {
-        if (item.Index < 0)
+        if (e.Index < 0)
         {
             return;
         }
 
-        bool isSelected = (item.State & DrawItemState.Selected) != 0;
-        Color fill = item.BackColor;
-        Color textColor = item.ForeColor;
+        bool isSelected = (e.State & DrawItemState.Selected) != 0;
+        Color fill = e.BackColor;
+        Color textColor = e.ForeColor;
         if (WindowTheme.DrawsControls)
         {
             fill = isSelected ? WindowTheme.Colors.SelectedFill : WindowTheme.Colors.DropDownItemFill;
@@ -90,53 +90,53 @@ internal sealed class IconDropDownList : ComboBox
 
         using (SolidBrush fillBrush = new SolidBrush(fill))
         {
-            item.Graphics.FillRectangle(fillBrush, item.Bounds);
+            e.Graphics.FillRectangle(fillBrush, e.Bounds);
         }
 
-        int left = item.Bounds.Left + WindowTheme.SpaceInsideOutline;
-        if ((item.State & DrawItemState.ComboBoxEdit) != 0)
+        int left = e.Bounds.Left + WindowTheme.SpaceInsideOutline;
+        if ((e.State & DrawItemState.ComboBoxEdit) != 0)
         {
-            EmbeddedIcon.Draw(item.Graphics, _icon,
-                new Point(left, item.Bounds.Top + (item.Bounds.Height - _icon.Height) / 2), textColor);
+            EmbeddedIcon.Draw(e.Graphics, _icon,
+                new Point(left, e.Bounds.Top + (e.Bounds.Height - _icon.Height) / 2), textColor);
             left += _icon.Width + WindowTheme.SpaceInsideOutline;
         }
 
-        TextRenderer.DrawText(item.Graphics, GetItemText(Items[item.Index]), item.Font,
-            Rectangle.FromLTRB(left, item.Bounds.Top, item.Bounds.Right, item.Bounds.Bottom), textColor,
+        TextRenderer.DrawText(e.Graphics, GetItemText(Items[e.Index]), e.Font,
+            Rectangle.FromLTRB(left, e.Bounds.Top, e.Bounds.Right, e.Bounds.Bottom), textColor,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
         if (!WindowTheme.DrawsControls)
         {
-            item.DrawFocusRectangle();
+            e.DrawFocusRectangle();
         }
     }
 
-    protected override void OnMouseEnter(EventArgs mouse)
+    protected override void OnMouseEnter(EventArgs e)
     {
-        base.OnMouseEnter(mouse);
+        base.OnMouseEnter(e);
         Invalidate();
     }
 
-    protected override void OnMouseLeave(EventArgs mouse)
+    protected override void OnMouseLeave(EventArgs e)
     {
-        base.OnMouseLeave(mouse);
+        base.OnMouseLeave(e);
         Invalidate();
     }
 
-    protected override void OnDropDown(EventArgs dropDown)
+    protected override void OnDropDown(EventArgs e)
     {
-        base.OnDropDown(dropDown);
+        base.OnDropDown(e);
         Invalidate();
     }
 
-    protected override void OnDropDownClosed(EventArgs dropDown)
+    protected override void OnDropDownClosed(EventArgs e)
     {
-        base.OnDropDownClosed(dropDown);
+        base.OnDropDownClosed(e);
         Invalidate();
     }
 
-    protected override void OnSelectedIndexChanged(EventArgs selection)
+    protected override void OnSelectedIndexChanged(EventArgs e)
     {
-        base.OnSelectedIndexChanged(selection);
+        base.OnSelectedIndexChanged(e);
         Invalidate();
     }
 

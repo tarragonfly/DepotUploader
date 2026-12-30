@@ -89,12 +89,11 @@ internal sealed record ContentFolderSummary(string Text, bool HasFiles)
         };
     }
 
-    public static ContentFolderSummary DescribeOrGiveReadError(string folder,
-        CancellationToken cancellation = default)
+    public static ContentFolderSummary DescribeOrGiveReadError(string folder)
     {
         try
         {
-            return Describe(folder, cancellation);
+            return Describe(folder);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

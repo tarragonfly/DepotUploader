@@ -61,24 +61,24 @@ internal sealed class TextFieldFrame : Panel
         return new Size(4 * height, height);
     }
 
-    protected override void OnLayout(LayoutEventArgs layout)
+    protected override void OnLayout(LayoutEventArgs levent)
     {
-        base.OnLayout(layout);
+        base.OnLayout(levent);
         int spaceBesideText = WindowTheme.DrawsControls ? WindowTheme.SpaceInsideOutline : 0;
         int left = _icon is null ? spaceBesideText : 2 * WindowTheme.SpaceInsideOutline + _icon.Width;
         _box.SetBounds(left, (ClientSize.Height - _box.Height) / 2, ClientSize.Width - left - spaceBesideText,
             _box.Height);
     }
 
-    protected override void OnPaint(PaintEventArgs paint)
+    protected override void OnPaint(PaintEventArgs e)
     {
-        paint.Graphics.Clear(BackColor);
+        e.Graphics.Clear(BackColor);
         Color iconColor = ForeColor;
         if (WindowTheme.DrawsControls)
         {
             ThemeColors colors = WindowTheme.Colors;
             Color outline = _box.Enabled ? colors.Outline : ThemeColors.OfDisabledControl(colors.Outline, BackColor);
-            RoundedBox.Draw(paint.Graphics, ClientRectangle, WindowTheme.CornerRadius, _box.BackColor, outline);
+            RoundedBox.Draw(e.Graphics, ClientRectangle, WindowTheme.CornerRadius, _box.BackColor, outline);
             iconColor = _box.Enabled
                 ? colors.TextFieldText
                 : ThemeColors.OfDisabledControl(colors.TextFieldText, _box.BackColor);
@@ -86,7 +86,7 @@ internal sealed class TextFieldFrame : Panel
 
         if (_icon is not null)
         {
-            EmbeddedIcon.Draw(paint.Graphics, _icon,
+            EmbeddedIcon.Draw(e.Graphics, _icon,
                 new Point(WindowTheme.SpaceInsideOutline, (ClientSize.Height - _icon.Height) / 2), iconColor);
         }
     }

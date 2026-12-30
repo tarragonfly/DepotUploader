@@ -185,41 +185,41 @@ internal static class JsonText
                 throw Error("ends inside a string", position);
             }
 
-            char escaped = json[position++];
-            switch (escaped)
-            {
-                case '"':
-                case '\\':
-                case '/':
-                    text.Append(escaped);
-                    break;
-                case 'b':
-                    text.Append('\b');
-                    break;
-                case 'f':
-                    text.Append('\f');
-                    break;
-                case 'n':
-                    text.Append('\n');
-                    break;
-                case 'r':
-                    text.Append('\r');
-                    break;
-                case 't':
-                    text.Append('\t');
-                    break;
-                case 'u':
-                    if (position + 4 > json.Length || !json.Substring(position, 4).All(Uri.IsHexDigit))
-                    {
-                        throw Error("has a \\u escape without four hex digits", position);
-                    }
+            text.Append(ParseEscapedCharacter(json, ref position));
+        }
+    }
 
-                    text.Append((char)Convert.ToUInt16(json.Substring(position, 4), 16));
-                    position += 4;
-                    break;
-                default:
-                    throw Error("has an unknown escape inside a string", position - 1);
-            }
+    private static char ParseEscapedCharacter(string json, ref int position)
+    {
+        char escaped = json[position++];
+        switch (escaped)
+        {
+            case '"':
+            case '\\':
+            case '/':
+                return escaped;
+            case 'b':
+                return '\b';
+            case 'f':
+                return '\f';
+            case 'n':
+                return '\n';
+            case 'r':
+                return '\r';
+            case 't':
+                return '\t';
+            case 'u':
+                if (position + 4 > json.Length || !json.Substring(position, 4).All(Uri.IsHexDigit))
+                {
+                    throw Error("has a \\u escape without four hex digits", position);
+                }
+
+                char character = (char)Convert.ToUInt16(json.Substring(position, 4), 16);
+                position += 4;
+
+                return character;
+            default:
+                throw Error("has an unknown escape inside a string", position - 1);
         }
     }
 
@@ -254,7 +254,7 @@ internal static class JsonText
         }
 
         position += number.Length;
-        double.TryParse(number.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value);
+        _ = double.TryParse(number.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value);
 
         return value;
     }

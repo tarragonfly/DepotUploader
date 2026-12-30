@@ -49,22 +49,7 @@ internal static class AllOrNothingFileWrite
         }
         catch (Exception writeError)
         {
-            List<string> filesNotPutBack = new List<string>();
-            if (fileBeingReplaced is not null)
-            {
-                PutBackAfterFailedReplace(fileBeingReplaced, filesNotPutBack);
-            }
-
-            for (int fileIndex = committedFiles.Count - 1; fileIndex >= 0; fileIndex--)
-            {
-                Undo(committedFiles[fileIndex], filesNotPutBack);
-            }
-
-            foreach (StagedFile stagedFile in stagedFiles)
-            {
-                DeleteWhenPossible(stagedFile.StagedFilePath);
-            }
-
+            List<string> filesNotPutBack = UndoFailedWrite(stagedFiles, committedFiles, fileBeingReplaced);
             if (filesNotPutBack.Count > 0)
             {
                 throw new IOException($"{writeError.Message} {string.Join(" ", filesNotPutBack)}", writeError);
@@ -80,6 +65,28 @@ internal static class AllOrNothingFileWrite
                 DeleteWhenPossible(stagedFile.BackupFilePath);
             }
         }
+    }
+
+    private static List<string> UndoFailedWrite(List<StagedFile> stagedFiles, List<StagedFile> committedFiles,
+        StagedFile? fileBeingReplaced)
+    {
+        List<string> filesNotPutBack = new List<string>();
+        if (fileBeingReplaced is not null)
+        {
+            PutBackAfterFailedReplace(fileBeingReplaced, filesNotPutBack);
+        }
+
+        for (int fileIndex = committedFiles.Count - 1; fileIndex >= 0; fileIndex--)
+        {
+            Undo(committedFiles[fileIndex], filesNotPutBack);
+        }
+
+        foreach (StagedFile stagedFile in stagedFiles)
+        {
+            DeleteWhenPossible(stagedFile.StagedFilePath);
+        }
+
+        return filesNotPutBack;
     }
 
     private static void ReplaceKeepingBackup(string stagedFilePath, string filePath, string backupFilePath)

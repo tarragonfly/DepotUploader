@@ -29,19 +29,19 @@ internal sealed class RoundedFrame : Panel
         Controls.Add(content);
     }
 
-    protected override void OnLayout(LayoutEventArgs layout)
+    protected override void OnLayout(LayoutEventArgs levent)
     {
-        base.OnLayout(layout);
+        base.OnLayout(levent);
         int spaceAroundContent = WindowTheme.DrawsControls ? WindowTheme.SpaceInsideOutline : 0;
         _content.Bounds = Rectangle.Inflate(ClientRectangle, -spaceAroundContent, -spaceAroundContent);
     }
 
-    protected override void OnPaint(PaintEventArgs paint)
+    protected override void OnPaint(PaintEventArgs e)
     {
-        paint.Graphics.Clear(BackColor);
+        e.Graphics.Clear(BackColor);
         if (WindowTheme.DrawsControls)
         {
-            RoundedBox.Draw(paint.Graphics, ClientRectangle, WindowTheme.CornerRadius, _content.BackColor,
+            RoundedBox.Draw(e.Graphics, ClientRectangle, WindowTheme.CornerRadius, _content.BackColor,
                 WindowTheme.Colors.Outline);
         }
     }
