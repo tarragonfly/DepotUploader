@@ -145,6 +145,142 @@ public class ContentBuilderFolderTests
         Assert.That(Directory.GetFiles(folder.ScriptsPath), Is.Empty);
     }
 
+    [TestCase("..", "{name}")]
+    [TestCase("..", "{name}\\")]
+    [TestCase("..", "{name}/")]
+    [TestCase("..", ".\\{name}")]
+    [TestCase("..", "{drive}{name}")]
+    [TestCase(".", "..\\{name}")]
+    [TestCase(".", ".")]
+    [TestCase(".", "{pathFromDriveRoot}")]
+    public void CreateAppBuildScript_WritesDepotPathsThatLoadAgainWhenTheContentBuilderFolderIsRelative(
+        string currentFolder, string typedFolder)
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+
+        RunWithRelativeContentBuilderFolder(folder, currentFolder, typedFolder, contentBuilder =>
+        {
+            contentBuilder.CreateAppBuildScript("100030", new[] { "100031", "100032" });
+
+            List<AppBuildScript> games = contentBuilder.LoadAppBuildScripts(out List<string> scriptLoadErrors);
+            Assert.That(scriptLoadErrors, Is.Empty);
+            Assert.That(games.Single().Depots.Select(depot => depot.DepotId),
+                Is.EqualTo(new[] { "100031", "100032" }));
+        });
+
+        KeyValuesNode appScript = KeyValuesText.Parse(
+            File.ReadAllText(Path.Combine(folder.ScriptsPath, "app_100030.vdf")));
+        Assert.That(appScript.FindChild("depots")!.Children!.Select(depot => depot.Value), Is.EqualTo(new[]
+        {
+            Path.Combine(folder.ScriptsPath, "depot_100031.vdf"),
+            Path.Combine(folder.ScriptsPath, "depot_100032.vdf"),
+        }));
+    }
+
+    [TestCase("..", "{name}")]
+    [TestCase("..", "{name}\\")]
+    [TestCase("..", "{drive}{name}")]
+    [TestCase(".", "..\\{name}")]
+    [TestCase(".", ".")]
+    [TestCase(".", "{pathFromDriveRoot}")]
+    public void CreateAppBuildScript_WritesTheBuildOutputFolderOfARelativeContentBuilderFolder(
+        string currentFolder, string typedFolder)
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+
+        RunWithRelativeContentBuilderFolder(folder, currentFolder, typedFolder,
+            contentBuilder => contentBuilder.CreateAppBuildScript("100030", new[] { "100031" }));
+
+        string appScriptPath = Path.Combine(folder.ScriptsPath, "app_100030.vdf");
+        string outputFolder = Path.Combine(folder.ContentBuilderPath, "output");
+        Assert.That(KeyValuesText.Parse(File.ReadAllText(appScriptPath)).GetValue("buildoutput"),
+            Is.EqualTo(outputFolder));
+        Assert.That(AppBuildScript.Load(Path.Combine(folder.ScriptsPath, "app_100030.vdf")).BuildLogPath,
+            Is.EqualTo(Path.Combine(outputFolder, "app_build_100030.log")));
+    }
+
+    [Test]
+    public void CreateAppBuildScript_WritesAnAbsoluteContentBuilderFolderAsItWasTyped()
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+        string typedFolder = folder.ContentBuilderPath.Replace('\\', '/') + "/scripts/..";
+
+        new ContentBuilderFolder(typedFolder).CreateAppBuildScript("100030", new[] { "100031" });
+
+        KeyValuesNode appScript = KeyValuesText.Parse(
+            File.ReadAllText(Path.Combine(folder.ScriptsPath, "app_100030.vdf")));
+        Assert.That(appScript.GetValue("buildoutput"), Is.EqualTo(Path.Combine(typedFolder, "output")));
+        Assert.That(appScript.FindChild("depots")!.GetValue("100031"),
+            Is.EqualTo(Path.Combine(typedFolder, "scripts", "depot_100031.vdf")));
+    }
+
+    [Test]
+    public void SteamCmdPath_IsAFullPathWhenTheContentBuilderFolderIsRelative()
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+
+        RunWithRelativeContentBuilderFolder(folder, "..", "{name}", contentBuilder =>
+            Assert.That(contentBuilder.SteamCmdPath,
+                Is.EqualTo(Path.Combine(folder.ContentBuilderPath, "builder", "steamcmd.exe"))));
+    }
+
+    [Test]
+    public void CreateAppBuildScript_KeepsWritingToTheSameFolderAfterTheCurrentFolderChanges()
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+        using TemporaryContentBuilderFolder otherFolder = new TemporaryContentBuilderFolder();
+
+        RunWithRelativeContentBuilderFolder(folder, ".", ".", contentBuilder =>
+        {
+            Environment.CurrentDirectory = otherFolder.ContentBuilderPath;
+            contentBuilder.CreateAppBuildScript("100030", new[] { "100031" });
+
+            Assert.That(contentBuilder.LoadAppBuildScripts(out _).Single().AppId, Is.EqualTo("100030"));
+        });
+
+        Assert.That(Directory.GetFiles(folder.ScriptsPath), Has.Length.EqualTo(2));
+        Assert.That(Directory.GetFiles(otherFolder.ScriptsPath), Is.Empty);
+    }
+
+    [Test]
+    public void LoadAppBuildScripts_GivesTheSameFullFilePathForEverySpellingOfTheFolder()
+    {
+        using TemporaryContentBuilderFolder folder = new TemporaryContentBuilderFolder();
+        folder.WriteAppAndDepotScriptsLikeSteamPipeGui("100030", "100031", string.Empty);
+        string appScriptPath = Path.Combine(folder.ScriptsPath, "app_100030.vdf");
+
+        RunWithRelativeContentBuilderFolder(folder, "..", "{name}/", contentBuilder =>
+            Assert.That(contentBuilder.LoadAppBuildScripts(out _).Single().FullFilePath, Is.EqualTo(appScriptPath)));
+        foreach (string typedFolder in new[]
+                 {
+                     folder.ContentBuilderPath, folder.ContentBuilderPath.Replace('\\', '/'),
+                     folder.ContentBuilderPath + "\\scripts\\..",
+                 })
+        {
+            Assert.That(new ContentBuilderFolder(typedFolder).LoadAppBuildScripts(out _).Single().FullFilePath,
+                Is.EqualTo(appScriptPath));
+        }
+    }
+
+    private static void RunWithRelativeContentBuilderFolder(TemporaryContentBuilderFolder folder,
+        string currentFolder, string typedFolder, Action<ContentBuilderFolder> test)
+    {
+        string drive = folder.ContentBuilderPath.Substring(0, 2);
+        string currentDirectoryBefore = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = Path.GetFullPath(Path.Combine(folder.ContentBuilderPath, currentFolder));
+        try
+        {
+            test(new ContentBuilderFolder(typedFolder
+                .Replace("{name}", Path.GetFileName(folder.ContentBuilderPath))
+                .Replace("{drive}", drive)
+                .Replace("{pathFromDriveRoot}", folder.ContentBuilderPath.Substring(drive.Length))));
+        }
+        finally
+        {
+            Environment.CurrentDirectory = currentDirectoryBefore;
+        }
+    }
+
     [Test]
     public void MoveToRemovedGameScriptsFolder_TakesTheGameOffTheListAndMovingTheFilesBackListsItAgain()
     {

@@ -6,20 +6,25 @@ internal sealed class ContentBuilderFolder
 {
     private static readonly Regex AppScriptFileName = new Regex(@"^app_\d+\.vdf$", RegexOptions.IgnoreCase);
 
-    public ContentBuilderFolder(string folderPath)
+    private readonly string _absoluteFolderPath;
+
+    public ContentBuilderFolder(string typedFolderPath)
     {
-        FolderPath = folderPath;
+        TypedFolderPath = typedFolderPath;
+        _absoluteFolderPath = BuildScriptFile.DependsOnCurrentFolder(typedFolderPath)
+            ? Path.GetFullPath(typedFolderPath)
+            : typedFolderPath;
     }
 
-    public string FolderPath { get; }
+    public string TypedFolderPath { get; }
 
-    public string ScriptsFolder => Path.Combine(FolderPath, "scripts");
+    public string ScriptsFolder => Path.Combine(_absoluteFolderPath, "scripts");
 
     public string RemovedGameScriptsFolder => Path.Combine(ScriptsFolder, "removed");
 
-    public string BuildOutputFolder => Path.Combine(FolderPath, "output");
+    public string BuildOutputFolder => Path.Combine(_absoluteFolderPath, "output");
 
-    public string SteamCmdPath => Path.Combine(FolderPath, "builder", "steamcmd.exe");
+    public string SteamCmdPath => Path.Combine(_absoluteFolderPath, "builder", "steamcmd.exe");
 
     public List<AppBuildScript> LoadAppBuildScripts(out List<string> scriptLoadErrors)
     {

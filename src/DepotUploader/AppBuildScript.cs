@@ -13,6 +13,8 @@ internal sealed class AppBuildScript
 
     public string FilePath => _scriptFile.FilePath;
 
+    public string FullFilePath => Path.GetFullPath(FilePath);
+
     public string BuildLogPath
     {
         get

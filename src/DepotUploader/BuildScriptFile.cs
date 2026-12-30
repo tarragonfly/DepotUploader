@@ -113,6 +113,11 @@ internal sealed class BuildScriptFile
             + string.Join(Path.DirectorySeparatorChar.ToString(), names);
     }
 
+    public static bool DependsOnCurrentFolder(string path)
+    {
+        return !Path.IsPathRooted(path) || StartsWithOneSeparator(path) || IsRelativeToADrive(path);
+    }
+
     private static bool StartsWithOneSeparator(string path)
     {
         return path.Length > 0 && IsSeparator(path[0]) && (path.Length == 1 || !IsSeparator(path[1]));

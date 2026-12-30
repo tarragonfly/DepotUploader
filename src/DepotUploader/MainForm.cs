@@ -369,7 +369,7 @@ internal sealed class MainForm : Form
         }
 
         AppBuildScript game = (AppBuildScript)_gameList.Items[item.Index];
-        bool isTicked = _scriptPathsOfTickedGames.Contains(game.FilePath);
+        bool isTicked = _scriptPathsOfTickedGames.Contains(game.FullFilePath);
         Rectangle checkBoxBounds = GameCheckBoxBounds(item.Graphics, item.Bounds);
         Color textColor = item.ForeColor;
         if (WindowTheme.DrawsControls)
@@ -460,9 +460,9 @@ internal sealed class MainForm : Form
 
     private void TickOrUntick(AppBuildScript game)
     {
-        if (!_scriptPathsOfTickedGames.Remove(game.FilePath))
+        if (!_scriptPathsOfTickedGames.Remove(game.FullFilePath))
         {
-            _scriptPathsOfTickedGames.Add(game.FilePath);
+            _scriptPathsOfTickedGames.Add(game.FullFilePath);
         }
 
         _gameList.Invalidate();
@@ -472,7 +472,7 @@ internal sealed class MainForm : Form
     private AppBuildScript[] TickedGamesInListOrder()
     {
         IEnumerable<AppBuildScript> tickedGames =
-            _games.Where(game => _scriptPathsOfTickedGames.Contains(game.FilePath));
+            _games.Where(game => _scriptPathsOfTickedGames.Contains(game.FullFilePath));
 
         return ListedGames.MatchingFilterInSortOrder(tickedGames, GameListText, string.Empty, _settings.GameSortOrder)
             .ToArray();
@@ -480,7 +480,7 @@ internal sealed class MainForm : Form
 
     private void ShowWhichUploadsCanStart()
     {
-        int tickedGameCount = _games.Count(game => _scriptPathsOfTickedGames.Contains(game.FilePath));
+        int tickedGameCount = _games.Count(game => _scriptPathsOfTickedGames.Contains(game.FullFilePath));
         bool noUploadIsRunning = _uploadCancellation is null;
         _uploadButton.Enabled = _shownGame is not null && noUploadIsRunning;
         _uploadTickedGamesButton.Enabled = tickedGameCount > 0 && noUploadIsRunning;
@@ -667,7 +667,20 @@ internal sealed class MainForm : Form
             return;
         }
 
-        ContentBuilderFolder contentBuilder = new ContentBuilderFolder(folderPath);
+        ContentBuilderFolder contentBuilder;
+        try
+        {
+            contentBuilder = new ContentBuilderFolder(folderPath);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException
+            or PathTooLongException)
+        {
+            ShowGame(null);
+            AppendLog($"{folderPath} is not a folder path. {exception.Message}");
+
+            return;
+        }
+
         if (!File.Exists(contentBuilder.SteamCmdPath))
         {
             ShowGame(null);
@@ -678,7 +691,7 @@ internal sealed class MainForm : Form
 
         _contentBuilder = contentBuilder;
         _games.AddRange(contentBuilder.LoadAppBuildScripts(out List<string> scriptLoadErrors));
-        _scriptPathsOfTickedGames.IntersectWith(_games.Select(game => game.FilePath));
+        _scriptPathsOfTickedGames.IntersectWith(_games.Select(game => game.FullFilePath));
         AppendLog($"Found {_games.Count} game(s) in {contentBuilder.ScriptsFolder}.");
         foreach (string scriptLoadError in scriptLoadErrors)
         {
